@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI AutoTrader | Command & Control Center</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SweetAlert2 for Magnificent Popups -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Custom Premium Styles -->
+    <style>
+        @import url('https://cdn.fontcdn.ir/Font/Persian/Vazir/Vazir.css');
+        body {
+            font-family: 'Vazir', sans-serif;
+            background-color: #090d16; /* Premium Deep Space */
+            color: #f8fafc;
+        }
+        .glass-panel {
+            background: rgba(18, 27, 42, 0.75);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .input-premium {
+            background: rgba(10, 15, 26, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #10b981;
+            font-family: monospace;
+            font-weight: bold;
+            text-align: center;
+            border-radius: 0.75rem;
+            padding: 0.5rem;
+            width: 100%;
+        }
+        .input-premium:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex flex-col justify-between">
+
+    <!-- Header / Top Navigation -->
+    <header class="flex flex-col lg:flex-row justify-between items-center glass-panel rounded-3xl p-6 mb-8 shadow-2xl border-l-4 border-l-emerald-500">
+        <div class="flex items-center space-x-4 space-x-reverse mb-4 lg:mb-0">
+            <div class="bg-gradient-to-tr from-emerald-500 to-teal-400 p-4 rounded-2xl shadow-lg shadow-emerald-500/30 flex items-center justify-center">
+                <i class="fa-solid fa-microchip text-3xl text-slate-900"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-black bg-gradient-to-l from-white via-slate-200 to-emerald-400 bg-clip-text text-transparent">
+                    پنل فرماندهی و کنترل تعاملی ربات (Command & Control Center)
+                </h1>
+                <p class="text-slate-400 text-xs mt-1 flex items-center">
+                    <span id="engine-status-text" class="text-emerald-400 font-bold ml-2">🟢 فعال (در حال اسکن خودکار)</span> | 
+                    <span id="update-time-text" class="ml-2 font-mono text-slate-500">آخرین اسکن: --:--:--</span>
+                </p>
+            </div>
+        </div>
+        
+        <!-- Live Action Buttons -->
+        <div class="flex flex-wrap items-center justify-center gap-3">
+            <button onclick="toggleLiveMode()" id="live-toggle-btn" class="px-5 py-2.5 rounded-2xl font-extrabold text-xs flex items-center space-x-2 space-x-reverse transition-all shadow-lg">
+                <i class="fa-solid fa-gamepad text-base"></i>
+                <span>حالت ترید: مجازی (Paper Trade)</span>
+            </button>
+
+            <button onclick="forceScanNow()" class="bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-400 hover:to-emerald-500 text-slate-900 px-5 py-2.5 rounded-2xl font-black text-xs flex items-center space-x-2 space-x-reverse transition-all shadow-lg shadow-emerald-500/20">
+                <i class="fa-solid fa-bolt text-base"></i>
+                <span>اسکن و تحلیل فوری</span>
+            </button>
+
+            <button onclick="emergencySell()" class="bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/40 px-5 py-2.5 rounded-2xl font-extrabold text-xs flex items-center space-x-2 space-x-reverse transition-all shadow-lg">
+                <i class="fa-solid fa-triangle-exclamation text-base"></i>
+                <span>فروش اضطراری (Panic Button)</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-4 gap-8 mb-8 flex-grow">
+
+        <!-- Column 1 & 2: Live Multi-Asset Radar Table -->
+        <section class="lg:col-span-2 glass-panel rounded-3xl p-7 shadow-2xl flex flex-col justify-between border-t border-slate-800">
+            <div>
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-black flex items-center text-white">
+                        <i class="fa-solid fa-chart-line text-emerald-400 ml-2.5"></i>
+                        رادار زنده بازارها (طلا، نقره و کریپتو)
+                    </h2>
+                    <div class="flex items-center text-xs text-slate-400 font-mono">
+                        <i class="fa-solid fa-clock text-emerald-400 ml-1.5 animate-pulse"></i>
+                        <span id="countdown-text">اسکن بعدی: -- ثانیه</span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-400 text-xs font-bold">
+                                <th class="pb-4 pr-2">دارایی</th>
+                                <th class="pb-4">کلاس</th>
+                                <th class="pb-4">قیمت لحظه‌ای</th>
+                                <th class="pb-4 text-center">روند</th>
+                                <th class="pb-4 text-center">نوسان(RSI)</th>
+                                <th class="pb-4 text-center">حجم</th>
+                                <th class="pb-4 text-left pl-2">نمره هوش مصنوعی</th>
+                            </tr>
+                        </thead>
+                        <tbody id="markets-table-body" class="divide-y divide-slate-800/50 text-xs">
+                            <tr><td colspan="7" class="text-center py-8 text-slate-500 font-mono">در حال ارتباط با وب‌سرور Flask...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="mt-8 bg-slate-900/90 p-4 rounded-2xl flex flex-wrap items-center justify-around text-xs text-slate-400 border border-slate-800">
+                <span class="flex items-center"><span class="w-2.5 h-2.5 bg-emerald-500 rounded-full ml-1.5"></span>نمره بالای 0.25+ : خرید (BUY)</span>
+                <span class="flex items-center"><span class="w-2.5 h-2.5 bg-amber-500 rounded-full ml-1.5"></span>منطقه خنثی : صبر (HOLD)</span>
+                <span class="flex items-center"><span class="w-2.5 h-2.5 bg-rose-500 rounded-full ml-1.5"></span>نمره کمتر از 0.25- : فروش (SELL)</span>
+            </div>
+        </section>
+
+        <!-- Column 3: Parametric Engineering Calibration Panel -->
+        <section class="glass-panel rounded-3xl p-7 shadow-2xl border-t border-slate-800 flex flex-col justify-between">
+            <div>
+                <h2 class="text-xl font-black mb-6 flex items-center text-white border-b border-slate-800 pb-4">
+                    <i class="fa-solid fa-sliders text-emerald-400 ml-2.5"></i>
+                    کالیبراسیون و تنظیمات هسته
+                </h2>
+
+                <form id="config-form" class="space-y-4 text-xs font-semibold text-slate-300">
+                    <!-- Scanner Interval -->
+                    <div class="flex justify-between items-center bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
+                        <span>فرکانس رادار اسکنر (دقیقه):</span>
+                        <div class="w-24"><input type="number" id="inp-scan-interval" class="input-premium"></div>
+                    </div>
+
+                    <!-- Core Thresholds -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-slate-900/60 p-3 rounded-2xl border border-slate-800 text-center">
+                            <span class="block mb-2 text-[11px] text-slate-400">آستانه تایید خرید:</span>
+                            <input type="number" step="0.05" id="inp-buy-thresh" class="input-premium">
+                        </div>
+                        <div class="bg-slate-900/60 p-3 rounded-2xl border border-slate-800 text-center">
+                            <span class="block mb-2 text-[11px] text-slate-400">آستانه تایید فروش:</span>
+                            <input type="number" step="0.05" id="inp-sell-thresh" class="input-premium">
+                        </div>
+                    </div>
+
+                    <!-- Risk Settings Crypto -->
+                    <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800 space-y-2">
+                        <span class="block font-bold text-emerald-400 mb-1 flex items-center"><i class="fa-solid fa-bolt mr-1.5 ml-1"></i>خروج در کریپتو (BTC, ETH, ...):</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="flex items-center justify-between"><span class="text-[11px] text-slate-400">حد سود %:</span><input type="number" step="0.5" id="inp-crypto-tp" class="input-premium w-16"></div>
+                            <div class="flex items-center justify-between"><span class="text-[11px] text-slate-400">حد ضرر %:</span><input type="number" step="0.5" id="inp-crypto-sl" class="input-premium w-16"></div>
+                        </div>
+                    </div>
+
+                    <!-- Risk Settings Metals -->
+                    <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800 space-y-2">
+                        <span class="block font-bold text-amber-400 mb-1 flex items-center"><i class="fa-solid fa-coins mr-1.5 ml-1"></i>خروج در طلا و نقره (PAXG, XAG):</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="flex items-center justify-between"><span class="text-[11px] text-slate-400">حد سود %:</span><input type="number" step="0.5" id="inp-metals-tp" class="input-premium w-16"></div>
+                            <div class="flex items-center justify-between"><span class="text-[11px] text-slate-400">حد ضرر %:</span><input type="number" step="0.5" id="inp-metals-sl" class="input-premium w-16"></div>
+                        </div>
+                    </div>
+
+                    <!-- Strategy Weights -->
+                    <div class="bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800 space-y-2">
+                        <span class="block font-bold text-slate-300">وزن‌دهی مشاوران ریاضی (جمع = 100%):</span>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div><span class="block text-[10px] text-center text-slate-400 mb-1">روند %</span><input type="number" id="inp-w-trend" class="input-premium"></div>
+                            <div><span class="block text-[10px] text-center text-slate-400 mb-1">RSI %</span><input type="number" id="inp-w-rsi" class="input-premium"></div>
+                            <div><span class="block text-[10px] text-center text-slate-400 mb-1">حجم %</span><input type="number" id="inp-w-vol" class="input-premium"></div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Save Form Button -->
+            <button onclick="saveConfiguration()" class="w-full mt-6 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-900 font-black py-3 rounded-2xl text-xs transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center">
+                <i class="fa-solid fa-floppy-disk text-base ml-2"></i>
+                <span>ذخیره و اعمال در هسته ربات</span>
+            </button>
+        </section>
+
+        <!-- Column 4: Active Position Box & Execution Logs -->
+        <section class="flex flex-col space-y-8 justify-between">
+
+            <!-- Active Position Details Card -->
+            <div class="glass-panel rounded-3xl p-7 shadow-2xl relative overflow-hidden border-t border-slate-800 flex flex-col justify-between flex-grow">
+                <div class="absolute -top-24 -left-24 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl"></div>
+                
+                <div>
+                    <h2 class="text-xl font-black mb-6 flex items-center text-white border-b border-slate-800 pb-4">
+                        <i class="fa-solid fa-box-open text-emerald-400 ml-2.5"></i>
+                        صندوق و پوزیشن فعال
+                    </h2>
+                    <div id="position-container" class="space-y-4">
+                        <!-- Loaded by JS -->
+                    </div>
+                </div>
+
+                <div class="mt-6 bg-slate-900/80 p-4 rounded-2xl border border-slate-800 text-center">
+                    <span class="block font-bold text-xs text-slate-300 mb-1">تضمین پایداری:</span>
+                    <span class="text-[11px] text-slate-500">معاملات باز در دیتابیس ابدی ذخیره می‌شوند.</span>
+                </div>
+            </div>
+
+            <!-- Live System Log Card -->
+            <div class="glass-panel rounded-3xl p-6 shadow-2xl border-t border-slate-800">
+                <h3 class="text-xs font-black text-slate-300 mb-3 flex items-center">
+                    <i class="fa-solid fa-terminal text-emerald-400 ml-2"></i>
+                    آخرین لاگ عملیاتی موتور:
+                </h3>
+                <div class="bg-slate-900 p-4 rounded-2xl border border-slate-800 text-xs font-mono text-emerald-300 leading-relaxed min-h-[70px] flex items-center" id="live-log-box">
+                    در انتظار فرمان...
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center text-xs text-slate-500 py-4 glass-panel rounded-2xl">
+        توسعه داده شده با مهندسی و عشق برای همکار عزیزم ❤️ | سرور فرماندهی و کنترل تعاملی ربات (نسخه سازمانی)
+    </footer>
+
+    <!-- Command & Control JavaScript API Bridge -->
+    <script>
+        // ۱. بارگذاری اولیه تنظیمات در فرم
+        async function loadConfigIntoForm() {
+            try {
+                const res = await fetch('/api/config');
+                const c = await res.json();
+                document.getElementById('inp-scan-interval').value = c.scan_interval;
+                document.getElementById('inp-buy-thresh').value = c.buy_threshold;
+                document.getElementById('inp-sell-thresh').value = c.sell_threshold;
+                document.getElementById('inp-crypto-tp').value = c.crypto_tp;
+                document.getElementById('inp-crypto-sl').value = c.crypto_sl;
+                document.getElementById('inp-metals-tp').value = c.metals_tp;
+                document.getElementById('inp-metals-sl').value = c.metals_sl;
+                document.getElementById('inp-w-trend').value = c.weight_trend;
+                document.getElementById('inp-w-rsi').value = c.weight_rsi;
+                document.getElementById('inp-w-vol').value = c.weight_vol;
+            } catch (e) { console.log(e); }
+        }
+
+        // ۲. ذخیره تنظیمات فرم به سمت سرور پایتون
+        async function saveConfiguration() {
+            let trend = parseFloat(document.getElementById('inp-w-trend').value);
+            let rsi = parseFloat(document.getElementById('inp-w-rsi').value);
+            let vol = parseFloat(document.getElementById('inp-w-vol').value);
+
+            if ((trend + rsi + vol) !== 100) {
+                Swal.fire({title: 'خطای محاسباتی', text: 'جمع وزن‌های ریاضی حتماً باید دقیقاً 100% باشد.', icon: 'error', confirmButtonText: 'تصحیح', confirmButtonColor: '#10b981'});
+                return;
+            }
+
+            const payload = {
+                scan_interval: document.getElementById('inp-scan-interval').value,
+                buy_threshold: document.getElementById('inp-buy-thresh').value,
+                sell_threshold: document.getElementById('inp-sell-thresh').value,
+                crypto_tp: document.getElementById('inp-crypto-tp').value,
+                crypto_sl: document.getElementById('inp-crypto-sl').value,
+                metals_tp: document.getElementById('inp-metals-tp').value,
+                metals_sl: document.getElementById('inp-metals-sl').value,
+                weight_trend: trend,
+                weight_rsi: rsi,
+                weight_vol: vol
+            };
+
+            try {
+                const res = await fetch('/api/config', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)});
+                const data = await res.json();
+                Swal.fire({title: 'عملیات موفق', text: data.message, icon: 'success', confirmButtonText: 'عالی', confirmButtonColor: '#10b981'});
+            } catch (e) { console.log(e); }
+        }
+
+        // ۳. دکمه‌های فرماندهی تعاملی
+        async function forceScanNow() {
+            await fetch('/api/force_scan', {method: 'POST'});
+            Swal.fire({title: 'فرمان ارسال شد', text: 'هسته ربات هم‌اکنون اسکن و شکار زنده بازارها را آغاز می‌کند.', icon: 'info', confirmButtonText: 'مشاهده داشبورد', confirmButtonColor: '#10b981'});
+            fetchTelemetry();
+        }
+
+        async function emergencySell() {
+            Swal.fire({
+                title: 'فروش اضطراری (Panic Button)',
+                text: "آیا مطمئن هستید که می‌خواهید معامله فعال را همین لحظه به قیمت بازار بفروشید؟",
+                icon: 'warning', showCancelButton: true, confirmButtonColor: '#f43f5e', cancelButtonColor: '#64748b', confirmButtonText: 'بله، فوری بفروش!', cancelButtonText: 'انصراف'
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    const res = await fetch('/api/emergency_sell', {method: 'POST'});
+                    const data = await res.json();
+                    Swal.fire({title: data.status === 'ok' ? 'فروش انجام شد' : 'خطا', text: data.message, icon: data.status === 'ok' ? 'success' : 'error', confirmButtonText: 'اوکی', confirmButtonColor: '#10b981'});
+                    fetchTelemetry();
+                }
+            });
+        }
+
+        async function toggleLiveMode() {
+            const res = await fetch('/api/toggle_live', {method: 'POST'});
+            const data = await res.json();
+            Swal.fire({title: 'تغییر فاز موتور', text: data.message, icon: 'success', confirmButtonText: 'فهمیدم', confirmButtonColor: '#10b981'});
+            fetchTelemetry();
+        }
+
+        // ۴. دریافت مداوم تلمتری از وب‌سرور
+        async function fetchTelemetry() {
+            try {
+                const response = await fetch('/api/telemetry');
+                if (!response.ok) return;
+                const data = await response.json();
+
+                document.getElementById('engine-status-text').innerText = data.engine_status;
+                document.getElementById('update-time-text').innerText = 'آخرین اسکن: ' + data.last_scan_time;
+                document.getElementById('countdown-text').innerText = 'اسکن بعدی: ' + data.next_scan_seconds + ' ثانیه';
+                document.getElementById('live-log-box').innerText = data.last_log;
+
+                // بروزرسانی دکمه سوئیچ لایو
+                const liveBtn = document.getElementById('live-toggle-btn');
+                if (data.live_trading) {
+                    liveBtn.className = "bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/40 px-5 py-2.5 rounded-2xl font-black text-xs flex items-center space-x-2 space-x-reverse transition-all shadow-lg";
+                    liveBtn.innerHTML = '<i class="fa-solid fa-circle-dot text-rose-500 animate-ping"></i><span>حالت ترید: واقعی با پول واقعی ⚠️</span>';
+                } else {
+                    liveBtn.className = "glass-panel hover:bg-slate-800 text-emerald-400 border border-emerald-500/40 px-5 py-2.5 rounded-2xl font-black text-xs flex items-center space-x-2 space-x-reverse transition-all shadow-lg";
+                    liveBtn.innerHTML = '<i class="fa-solid fa-gamepad text-base"></i><span>حالت ترید: مجازی (Paper Trade) 🟢</span>';
+                }
+
+                // بروزرسانی جدول
+                const tbody = document.getElementById('markets-table-body');
+                tbody.innerHTML = '';
+                data.active_markets.forEach(m => {
+                    let scoreClass = "bg-slate-800 text-slate-300";
+                    if (m.score >= data.buy_threshold) scoreClass = "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-black";
+                    if (m.score <= data.sell_threshold) scoreClass = "bg-rose-500/20 text-rose-300 border border-rose-500/40 font-black";
+
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-800/40 transition-colors duration-150">
+                            <td class="py-4 pr-2 font-black flex items-center space-x-2 space-x-reverse text-white">
+                                <span class="font-mono text-emerald-400">${m.symbol}</span>
+                            </td>
+                            <td class="py-4 text-slate-400 text-xs">${m.type}</td>
+                            <td class="py-4 font-mono text-slate-200">$${m.price.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+                            <td class="py-4 text-center font-mono">${m.trend > 0 ? '<span class="text-emerald-400">صعودی (+1)</span>' : '<span class="text-rose-400">نزولی (-1)</span>'}</td>
+                            <td class="py-4 text-center font-mono" dir="ltr">${m.reversion > 0 ? '<span class="text-emerald-400">+' + m.reversion + '</span>' : '<span class="text-rose-400">' + m.reversion + '</span>'}</td>
+                            <td class="py-4 text-center font-mono">${m.volume > 0 ? '<span class="text-emerald-400">تایید (+1)</span>' : '<span class="text-slate-500">عادی (0)</span>'}</td>
+                            <td class="py-4 pl-2 text-left"><span class="px-3 py-1 rounded-xl font-mono text-xs ${scoreClass}" dir="ltr">${m.score > 0 ? '+' + m.score : m.score}</span></td>
+                        </tr>
+                    `;
+                });
+
+                // بروزرسانی صندوق
+                const posContainer = document.getElementById('position-container');
+                if (data.position) {
+                    const p = data.position;
+                    let profitColor = p.current_profit >= 0 ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" : "text-rose-400 bg-rose-500/10 border-rose-500/30";
+
+                    posContainer.innerHTML = `
+                        <div class="bg-slate-900/80 p-5 rounded-2xl border border-slate-800 space-y-3">
+                            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                                <span class="text-slate-400 text-xs font-bold">دارایی خریداری شده:</span>
+                                <span class="font-mono font-black text-emerald-400 text-base">${p.symbol}</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400 text-xs">قیمت ورود:</span>
+                                <span class="font-mono text-slate-200">$${p.entry_price.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400 text-xs">قیمت لحظه‌ای:</span>
+                                <span class="font-mono text-white font-bold">$${p.current_price.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
+                            </div>
+                            <div class="flex justify-between items-center pt-2">
+                                <span class="text-slate-300 font-bold text-sm">سود / ضرر معامله:</span>
+                                <span class="font-mono font-black text-sm px-3 py-1 rounded-xl border ${profitColor}" dir="ltr">
+                                    ${p.current_profit >= 0 ? '+' + p.current_profit + '%' : p.current_profit + '%'}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    posContainer.innerHTML = `
+                        <div class="bg-slate-900/60 p-8 rounded-2xl border border-slate-800 text-center">
+                            <div class="bg-amber-500/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 border border-amber-500/20">
+                                <i class="fa-solid fa-ghost text-2xl text-amber-400 animate-bounce"></i>
+                            </div>
+                            <span class="block font-black text-white text-sm">صندوق آزاد و بدون پوزیشن است</span>
+                            <p class="text-[11px] text-slate-400 mt-2 leading-relaxed font-normal">
+                                ربات هر ${data.next_scan_minutes || 15} دقیقه بازارها را اسکن می‌کند. به محض شکار موقعیت، معامله فعال می‌شود.
+                            </p>
+                        </div>
+                    `;
+                }
+
+            } catch (e) { console.log(e); }
+        }
+
+        // راه‌اندازی
+        window.onload = () => {
+            loadConfigIntoForm();
+            fetchTelemetry();
+            setInterval(fetchTelemetry, 2000);
+        };
+    </script>
+</body>
+</html>
